@@ -31,17 +31,11 @@ export async function downloadRoutes(app: FastifyInstance) {
         body: Type.Object({
           urlOrId: Type.String({ description: "Steam URL or file ID" }),
           accountName: Type.String({ description: "Steam account name" }),
-          saveRoot: Type.Optional(
-            Type.String({ description: "Custom save root (optional)" })
-          ),
+          saveRoot: Type.Optional(Type.String({ description: "Custom save root (optional)" })),
         }),
         headers: Type.Object({
-          authorization: Type.Optional(
-            Type.String({ description: "API key as Bearer token" })
-          ),
-          "x-api-key": Type.Optional(
-            Type.String({ description: "API key as header" })
-          ),
+          authorization: Type.Optional(Type.String({ description: "API key as Bearer token" })),
+          "x-api-key": Type.Optional(Type.String({ description: "API key as header" })),
         }),
         response: {
           202: JobSchema,
@@ -55,16 +49,12 @@ export async function downloadRoutes(app: FastifyInstance) {
         !req.apiKey?.scopes.includes("download:write") &&
         !req.apiKey?.scopes.includes("download:*")
       ) {
-        return reply
-          .code(403)
-          .send({ message: "Missing scope download:write" });
+        return reply.code(403).send({ message: "Missing scope download:write" });
       }
       const body = req.body as any;
       // Validate saveRoot policy
       if (body.saveRoot && !body.saveRoot.includes("projects")) {
-        return reply
-          .code(400)
-          .send({ message: "saveRoot must contain projects/myprojects" });
+        return reply.code(400).send({ message: "saveRoot must contain projects/myprojects" });
       }
       const job = await createDownloadJob({
         urlOrId: body.urlOrId,
@@ -73,6 +63,7 @@ export async function downloadRoutes(app: FastifyInstance) {
         apiKeyId: req.apiKey!.keyId,
         app,
       });
+
       reply.code(202).send(job);
     }
   );
@@ -85,12 +76,8 @@ export async function downloadRoutes(app: FastifyInstance) {
         tags: ["downloads"],
         params: Type.Object({ id: Type.String() }),
         headers: Type.Object({
-          authorization: Type.Optional(
-            Type.String({ description: "API key as Bearer token" })
-          ),
-          "x-api-key": Type.Optional(
-            Type.String({ description: "API key as header" })
-          ),
+          authorization: Type.Optional(Type.String({ description: "API key as Bearer token" })),
+          "x-api-key": Type.Optional(Type.String({ description: "API key as header" })),
         }),
         response: {
           200: JobSchema,
@@ -114,12 +101,8 @@ export async function downloadRoutes(app: FastifyInstance) {
         tags: ["downloads"],
         params: Type.Object({ id: Type.String() }),
         headers: Type.Object({
-          authorization: Type.Optional(
-            Type.String({ description: "API key as Bearer token" })
-          ),
-          "x-api-key": Type.Optional(
-            Type.String({ description: "API key as header" })
-          ),
+          authorization: Type.Optional(Type.String({ description: "API key as Bearer token" })),
+          "x-api-key": Type.Optional(Type.String({ description: "API key as header" })),
         }),
         response: {
           200: { description: "SSE stream of logs" },
@@ -131,6 +114,11 @@ export async function downloadRoutes(app: FastifyInstance) {
       reply.raw.setHeader("Content-Type", "text/event-stream");
       reply.raw.setHeader("Cache-Control", "no-cache");
       reply.raw.setHeader("Connection", "keep-alive");
+      // set the cors headers
+      reply.raw.setHeader("Access-Control-Allow-Origin", "*");
+      reply.raw.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      reply.raw.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-api");
+      reply.raw.setHeader("Access-Control-Allow-Credentials", "true");
       await streamJobLogs(id, reply.raw);
     }
   );
@@ -143,12 +131,8 @@ export async function downloadRoutes(app: FastifyInstance) {
         tags: ["downloads"],
         params: Type.Object({ id: Type.String() }),
         headers: Type.Object({
-          authorization: Type.Optional(
-            Type.String({ description: "API key as Bearer token" })
-          ),
-          "x-api-key": Type.Optional(
-            Type.String({ description: "API key as header" })
-          ),
+          authorization: Type.Optional(Type.String({ description: "API key as Bearer token" })),
+          "x-api-key": Type.Optional(Type.String({ description: "API key as header" })),
         }),
         response: {
           204: { description: "Job canceled" },
@@ -161,9 +145,7 @@ export async function downloadRoutes(app: FastifyInstance) {
         !req.apiKey?.scopes.includes("download:write") &&
         !req.apiKey?.scopes.includes("download:*")
       ) {
-        return reply
-          .code(403)
-          .send({ message: "Missing scope download:write" });
+        return reply.code(403).send({ message: "Missing scope download:write" });
       }
       const { id } = req.params as { id: string };
       await cancelJob(id);
@@ -179,12 +161,8 @@ export async function downloadRoutes(app: FastifyInstance) {
         tags: ["downloads"],
         params: Type.Object({ id: Type.String() }),
         headers: Type.Object({
-          authorization: Type.Optional(
-            Type.String({ description: "API key as Bearer token" })
-          ),
-          "x-api-key": Type.Optional(
-            Type.String({ description: "API key as header" })
-          ),
+          authorization: Type.Optional(Type.String({ description: "API key as Bearer token" })),
+          "x-api-key": Type.Optional(Type.String({ description: "API key as header" })),
         }),
         response: {
           200: { description: "application/zip" },
@@ -207,10 +185,7 @@ export async function downloadRoutes(app: FastifyInstance) {
       if (!dl.zipPath || !fs.existsSync(dl.zipPath))
         return reply.code(404).send({ message: "Zip not available" });
       reply.header("Content-Type", "application/zip");
-      reply.header(
-        "Content-Disposition",
-        `attachment; filename="${path.basename(dl.zipPath)}"`
-      );
+      reply.header("Content-Disposition", `attachment; filename="${path.basename(dl.zipPath)}"`);
       const stream = fs.createReadStream(dl.zipPath);
       return reply.send(stream);
     }

@@ -111,7 +111,12 @@ export async function getJobStatus(jobId: string) {
 
 export async function streamJobLogs(jobId: string, res: NodeJS.WritableStream) {
   const stream = logStreams.get(jobId);
+  console.log(`Streaming logs for job ${jobId}`);
+  res.write(`data: Job ${jobId} logs start\n\n`);
+
   if (!stream) {
+    console.error(`No log stream found for job ${jobId}`);
+
     res.write("event: end\n");
     res.write("data: Job not found\n\n");
     res.end();
@@ -119,6 +124,7 @@ export async function streamJobLogs(jobId: string, res: NodeJS.WritableStream) {
   }
   // If the log stream already ended, immediately notify and close
   if ((stream as any).readableEnded) {
+    console.log(`Log stream for job ${jobId} already ended`);
     res.write("event: end\n");
     res.write("data: Job finished\n\n");
     res.end();
@@ -315,7 +321,16 @@ async function runJob(
       job.status = "success";
       app.log.info({ jobId, pubfileId, code }, "DepotDownloader process completed successfully");
       log.write("Download completed successfully\n");
-
+      // delete the .DepotDownloader folder
+      const depotDownloaderDir = path.join(targetDir, ".DepotDownloader");
+      if (existsSync(depotDownloaderDir)) {
+        await fs.rm(depotDownloaderDir, { recursive: true, force: true });
+        app.log.info({ jobId, depotDownloaderDir }, "Removed .DepotDownloader folder");
+        log.write(`Removed .DepotDownloader folder: ${depotDownloaderDir}\n`);
+      } else {
+        app.log.info({ jobId, depotDownloaderDir }, ".DepotDownloader folder not found");
+        log.write(`.DepotDownloader folder not found: ${depotDownloaderDir}\n`);
+      }
       // Zip the downloaded directory
       const zipPath = path.join(targetDir, "..", `${pubfileId}.zip`);
       await zipDirectory(targetDir, zipPath);
