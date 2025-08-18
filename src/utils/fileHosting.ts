@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { URL } from "node:url";
 import os from "node:os";
 import { directDownload } from "./directDownload.js";
+import { env } from "./env.js";
 import chalk from "chalk";
 
 export interface FileHostingOptions {
@@ -465,13 +466,13 @@ export async function hostFiles(options: FileHostingOptions): Promise<FileHostin
     console.log(chalk.blue(`\n📦 Downloading Workshop ID: ${id} (${i + 1}/${options.ids.length})`));
     console.log(chalk.gray("━".repeat(60)));
 
-    try {
+      try {
       const result = await directDownload({
         urlOrId: id,
         accountName: options.accountName,
         outputPath: downloadDir,
-        createZip: true,
-        cleanup: true,
+        createZip: env.ENABLE_ZIPPING,
+        cleanup: env.AUTO_CLEANUP_ENABLED,
         // Remove onProgress to avoid interference with subprocess output
       });
 
@@ -486,7 +487,39 @@ export async function hostFiles(options: FileHostingOptions): Promise<FileHostin
           downloadUrl: `/download/${id}`,
         });
 
-        console.log(chalk.green(`✅ Successfully downloaded: ${result.size}\n`));
+        console.log(chalk.green(`✅ Successfully downloaded and archived: ${result.size}\n`));
+      } else if (result.outputPath && existsSync(result.outputPath)) {
+        // When zipping is disabled, result.outputPath may be a directory with files
+        const outPath = result.outputPath as string;
+        const stats = await fs.stat(outPath);
+        if (stats.isDirectory()) {
+          const items = await fs.readdir(outPath);
+          for (let i = 0; i < items.length; i++) {
+            const fname = items[i] as string;
+            const fpath = path.join(outPath, fname as string);
+            const fsize = await getFileSize(fpath);
+            const fileId = `${id}:${i}`;
+            hostedFiles.push({
+              id: fileId,
+              name: fname,
+              path: fpath,
+              size: formatFileSize(fsize),
+              downloadUrl: `/download/${fileId}`,
+            });
+          }
+          console.log(chalk.green(`✅ Successfully downloaded files for ${id} (zipping disabled)\n`));
+        } else {
+          // Single file
+          const fsize = await getFileSize(outPath);
+          hostedFiles.push({
+            id,
+            name: path.basename(outPath),
+            path: outPath,
+            size: formatFileSize(fsize),
+            downloadUrl: `/download/${id}`,
+          });
+          console.log(chalk.green(`✅ Successfully downloaded file for ${id} (zipping disabled)\n`));
+        }
       }
     } catch (error) {
       console.log(chalk.red(`❌ Failed to download ${id}: ${error}\n`));
@@ -578,8 +611,8 @@ export async function hostFiles(options: FileHostingOptions): Promise<FileHostin
 
   const baseUrl = `http${options.ssl ? "s" : ""}://${options.host === "0.0.0.0" ? "localhost" : options.host}:${options.port}`;
 
-  // Set up auto-cleanup only if expiration is set
-  if (options.expireHours > 0) {
+  // Set up auto-cleanup only if expiration is set and auto-cleanup feature enabled
+  if (options.expireHours > 0 && env.AUTO_CLEANUP_ENABLED) {
     setTimeout(
       async () => {
         try {

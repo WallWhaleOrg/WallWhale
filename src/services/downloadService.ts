@@ -331,17 +331,18 @@ async function runJob(
         app.log.info({ jobId, depotDownloaderDir }, ".DepotDownloader folder not found");
         log.write(`.DepotDownloader folder not found: ${depotDownloaderDir}\n`);
       }
-      // Zip the downloaded directory
+      // Zip the downloaded directory (feature flag)
       const zipPath = path.join(targetDir, "..", `${pubfileId}.zip`);
-      await zipDirectory(targetDir, zipPath);
+      if (env.ENABLE_ZIPPING) {
+        await zipDirectory(targetDir, zipPath);
+      }
 
-      if (existsSync(zipPath)) {
+      if (!env.ENABLE_ZIPPING || existsSync(zipPath)) {
         app.log.info({ jobId, zipPath }, "Archive created successfully");
         log.write(`Archive created: ${zipPath}\n`);
-
         await app.prisma.download.update({
           where: { id: jobId },
-          data: { status: "SUCCESS", finishedAt: new Date(), zipPath },
+          data: { status: "SUCCESS", finishedAt: new Date(), zipPath: env.ENABLE_ZIPPING ? zipPath : undefined },
         });
 
         // Audit log - download completed successfully
@@ -356,10 +357,15 @@ async function runJob(
           },
         });
 
-        // Remove temporary folder and keep only the zip
-        await fs.rm(targetDir, { recursive: true, force: true });
-        app.log.info({ jobId, targetDir }, "Temporary download folder cleaned up");
-        log.write(`Temporary folder cleaned up: ${targetDir}\n`);
+        // Remove temporary folder and keep only the zip (only if auto-cleanup enabled)
+        if (env.AUTO_CLEANUP_ENABLED) {
+          await fs.rm(targetDir, { recursive: true, force: true });
+          app.log.info({ jobId, targetDir }, "Temporary download folder cleaned up");
+          log.write(`Temporary folder cleaned up: ${targetDir}\n`);
+        } else {
+          app.log.info({ jobId, targetDir }, "Auto-cleanup disabled; leaving temporary files in place");
+          log.write(`Auto-cleanup disabled; temp files preserved: ${targetDir}\n`);
+        }
       } else {
         job.status = "failed";
         job.error = `Failed to create archive: ${zipPath}`;

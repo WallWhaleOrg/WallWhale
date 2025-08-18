@@ -127,6 +127,14 @@ const EnvSchema = z.object({
     .transform((val) => val === "true")
     .pipe(z.boolean()),
 
+  // Feature flags
+  ENABLE_ZIPPING: z
+    .string()
+    .optional()
+    .default("true")
+    .transform((val) => val === "true")
+    .pipe(z.boolean()),
+
   // API Documentation
   DOCS_ENABLED: z
     .string()
@@ -214,6 +222,7 @@ try {
           ENABLE_METRICS: true,
           ENABLE_HEALTH_CHECKS: true,
           AUTO_CLEANUP_ENABLED: true,
+          ENABLE_ZIPPING: true,
           CLEANUP_INTERVAL_HOURS: 24,
           CLEANUP_MAX_AGE_HOURS: 168,
           RATE_LIMIT_MAX: 100,
@@ -255,6 +264,18 @@ export const env = parsedEnv;
 
 // Export flag to check if environment has issues
 export const environmentIssues = hasEnvironmentIssues;
+
+/**
+ * Allows runtime override of some feature flags (used by CLI to toggle features)
+ */
+export function setRuntimeFlags(flags: { enableZipping?: boolean; autoCleanup?: boolean }) {
+  if (typeof flags.enableZipping === "boolean") {
+    (parsedEnv as any).ENABLE_ZIPPING = flags.enableZipping;
+  }
+  if (typeof flags.autoCleanup === "boolean") {
+    (parsedEnv as any).AUTO_CLEANUP_ENABLED = flags.autoCleanup;
+  }
+}
 
 // Type exports
 export type SteamAccount = z.infer<typeof SteamAccount>;

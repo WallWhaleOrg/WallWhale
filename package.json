@@ -31,6 +31,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
+  "dev:nozip-nocleanup": "tsx src/index.ts dev --no-zip --no-cleanup",
     "dev:debug": "tsx watch --inspect src/index.ts",
     "build": "npm run clean && tsc -p tsconfig.json",
     "build:prod": "npm run clean && tsc -p tsconfig.prod.json",

@@ -38,7 +38,13 @@ import rateLimit from "@fastify/rate-limit";
 
 // Import application modules
 import { registerRoutes } from "./routes/register.js";
-import { env, validateProductionConfig, getCorsOrigins, getConfigSummary } from "./utils/env.js";
+import {
+  env,
+  validateProductionConfig,
+  getCorsOrigins,
+  getConfigSummary,
+  setRuntimeFlags,
+} from "./utils/env.js";
 import { certificateManager, type CertificateInfo } from "./utils/certificates.js";
 import { getDepotDownloaderPath, isDepotDownloaderAvailable } from "./utils/depotDownloader.js";
 import { SetupWizard } from "./commands/setup.js";
@@ -63,6 +69,15 @@ ${chalk.gray("Professional Steam Workshop Tool")}`;
 };
 
 const createWelcomeBox = () => {
+  // Build a small feature-flags section: show flags only when enabled and in bright red
+  const enabledFlags: string[] = [];
+  if ((env as any).ENABLE_ZIPPING) enabledFlags.push(chalk.redBright("ENABLE_ZIPPING"));
+  if ((env as any).AUTO_CLEANUP_ENABLED) enabledFlags.push(chalk.redBright("AUTO_CLEANUP_ENABLED"));
+
+  const flagsSection = enabledFlags.length
+    ? `\n${chalk.bold("Feature Flags:")} ${enabledFlags.join("  ")}\n`
+    : "";
+
   const content = `${chalk.bold.cyan("✨ Welcome to WallWhale ✨")}
 
 ${chalk.gray("Enterprise-grade Steam Workshop management API")}
@@ -73,7 +88,7 @@ ${chalk.bold("Version:")} ${chalk.green(`v${env.APP_VERSION}`)}
 ${chalk.bold("Runtime:")} ${chalk.blue(`Node.js ${process.version}`)}
 ${chalk.bold("Platform:")} ${chalk.magenta(`${process.platform} ${process.arch}`)}
 
-${chalk.dim("Initializing enterprise-grade infrastructure...")}`;
+${flagsSection}${chalk.dim("Initializing enterprise-grade infrastructure...")}`;
 
   return boxen(content, {
     padding: 1,
@@ -112,8 +127,8 @@ ${chalk.bold("🔍 Status Check:")}        ${chalk.cyan.underline(`$/status`)}`;
   ${env.ENABLE_HEALTH_CHECKS ? chalk.green("✓") : chalk.red("✗")} ${chalk.bold("Health Monitoring")}     ${chalk.dim("Automated health checks & alerts")}
   ${env.DOCS_ENABLED ? chalk.green("✓") : chalk.red("✗")} ${chalk.bold("API Documentation")}     ${chalk.dim("Interactive Swagger UI")}
   ${env.TLS_ENABLE ? chalk.green("✓") : chalk.yellow("⚠")} ${env.TLS_ENABLE ? chalk.bold("TLS/HTTPS Security") : chalk.bold("HTTP Mode")}      ${chalk.dim(env.TLS_ENABLE ? "Production-grade encryption" : "Development mode - consider TLS")}
-  ${env.AUTO_CLEANUP_ENABLED ? chalk.green("✓") : chalk.red("✗")} ${chalk.bold("Auto File Cleanup")}     ${chalk.dim("Automated maintenance routines")}`;
-
+  ${env.AUTO_CLEANUP_ENABLED ? chalk.green("✓") : chalk.red("✗")} ${chalk.bold("Auto File Cleanup")}     ${chalk.dim("Automated maintenance routines")}
+  ${env.ENABLE_ZIPPING ? chalk.green("✓") : chalk.red("✗")} ${chalk.bold("Automatic zipping")}     ${chalk.dim(" Compress folder downloads for efficiency")}`;
   const systemSection = `${chalk.bold("📈 System Information:")}
   ${chalk.bold("Memory Usage:")}     ${chalk.cyan(`${Math.round(memUsage.heapUsed / 1024 / 1024)}MB`)} ${chalk.dim(`/ ${Math.round(memUsage.heapTotal / 1024 / 1024)}MB heap`)}
   ${chalk.bold("Process Uptime:")}   ${chalk.cyan(`${Math.round(uptime)}s`)}
@@ -993,6 +1008,10 @@ program
   .option("-h, --host <host>", "Server host", env.HOST)
   .option("--dev", "Enable development mode with enhanced logging")
   .option("--production", "Enable production mode with optimizations")
+  .option("--no-zip", "Disable creating zip archives globally")
+  .option("--nozip", "Disable creating zip archives globally (alias)")
+  .option("--no-cleanup", "Disable auto cleanup of temporary files")
+  .option("--nocleanup", "Disable auto cleanup of temporary files (alias)")
   .action(async (options) => {
     if (options.dev) {
       process.env.NODE_ENV = "development";
@@ -1002,6 +1021,57 @@ program
       process.env.NODE_ENV = "production";
       process.env.LOG_FORMAT = "json";
     }
+    // Determine if zipping may be toggled: only allowed in development mode
+    const zippingToggleAllowed = process.env.NODE_ENV === "development";
+
+    // Support both forms: --no-zip (sets options.zip = false) and --nozip (sets options.nozip = true)
+    const zipDisabled =
+      (typeof options.zip !== "undefined" && options.zip === false) ||
+      (typeof options.nozip !== "undefined" && options.nozip === true);
+
+    // Support both forms for cleanup: --no-cleanup (options.cleanup = false) and --nocleanup (options.nocleanup = true)
+    const cleanupDisabled =
+      (typeof options.cleanup !== "undefined" && options.cleanup === false) ||
+      (typeof options.nocleanup !== "undefined" && options.nocleanup === true);
+
+    setRuntimeFlags({
+      enableZipping: zippingToggleAllowed ? !zipDisabled : true,
+      autoCleanup: !cleanupDisabled,
+    });
+    await startServer(options);
+  });
+
+// Dev helper command: start server in development mode with no zipping and no cleanup
+program
+  .command("dev")
+  .description("🚧 Start the WallWhale in development mode with zipping and cleanup disabled")
+  .option("-p, --port <port>", "Server port", String(env.PORT))
+  .option("-h, --host <host>", "Server host", env.HOST)
+  .option("--no-zip", "Disable creating zip archives globally")
+  .option("--no-cleanup", "Disable auto cleanup of temporary files")
+  .option("--nocleanup", "Disable auto cleanup of temporary files (alias)")
+  .action(async (options) => {
+    // Force development environment
+    process.env.NODE_ENV = "development";
+    process.env.LOG_FORMAT = "pretty";
+
+    // Determine flags: default behavior for the dev helper is to have both disabled
+    const zipFlagProvided =
+      typeof options.zip !== "undefined" || typeof options.nozip !== "undefined";
+    const zipDisabled = zipFlagProvided
+      ? (typeof options.zip !== "undefined" && options.zip === false) ||
+        (typeof options.nozip !== "undefined" && options.nozip === true)
+      : true; // default disabled when not provided
+
+    const cleanupFlagProvided =
+      typeof options.cleanup !== "undefined" || typeof options.nocleanup !== "undefined";
+    const cleanupDisabled = cleanupFlagProvided
+      ? (typeof options.cleanup !== "undefined" && options.cleanup === false) ||
+        (typeof options.nocleanup !== "undefined" && options.nocleanup === true)
+      : true; // default disabled when not provided
+
+    setRuntimeFlags({ enableZipping: !zipDisabled, autoCleanup: !cleanupDisabled });
+
     await startServer(options);
   });
 
@@ -1375,6 +1445,8 @@ downloadCommand
   .option("--password <password>", "Optional password protection")
   .option("--expire <hours>", "Auto-expire after hours (0 = no expiration)", "0")
   .option("--ssl", "Enable HTTPS", false)
+  .option("--no-zip", "Disable creating zip archives for hosted files")
+  .option("--no-cleanup", "Disable auto cleanup of hosted temporary files")
   .action(async (options) => {
     if (!options.ids || !options.account) {
       console.error(chalk.red("❌ IDs and account are required"));
@@ -1414,6 +1486,12 @@ ${chalk.cyan("🚀 Starting download and hosting process...")}`,
 
       // TODO: Import required modules when fileHosting utility is implemented
       // const { hostFiles } = await import("./utils/fileHosting.js");
+
+      // Apply runtime flags for hosting
+      setRuntimeFlags({
+        enableZipping: options.zip !== false,
+        autoCleanup: options.cleanup !== false,
+      });
 
       console.log(chalk.yellow("⚠️  File hosting functionality not yet implemented"));
       console.log(chalk.gray("This feature will be available in a future update"));
@@ -1604,7 +1682,7 @@ ${chalk.bold("🔧 Features")}
   ${chalk.bold("Health Checks:")} ${env.ENABLE_HEALTH_CHECKS ? chalk.green("Enabled") : chalk.red("Disabled")}
   ${chalk.bold("Documentation:")} ${env.DOCS_ENABLED ? chalk.green("Enabled") : chalk.red("Disabled")}
   ${chalk.bold("Auto Cleanup:")} ${env.AUTO_CLEANUP_ENABLED ? chalk.green("Enabled") : chalk.red("Disabled")}
-
+  ${chalk.bold("Zipping:")} ${env.ENABLE_ZIPPING ? chalk.green("Enabled") : chalk.red("Disabled")}
 ${chalk.bold("📁 Paths")}
   ${chalk.bold("Save Root:")} ${chalk.gray(env.SAVE_ROOT)}
   ${chalk.bold("DepotDownloader:")} ${chalk.gray(getDepotDownloaderPath())}
