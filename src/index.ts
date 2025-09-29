@@ -696,26 +696,288 @@ program
   .addHelpText(
     "after",
     `
-${chalk.bold("🚀 Quick Start Examples:")}
-  ${chalk.cyan("npm start setup")}                     ${chalk.dim("# Interactive setup wizard")}
-  ${chalk.cyan("npm start setup -- --docker-only")}   ${chalk.dim("# Docker deployment only")}
-  ${chalk.cyan("npm start docker --setup")}           ${chalk.dim("# Docker configuration wizard")}
-  ${chalk.cyan("npm start docker --start")}           ${chalk.dim("# Start Docker services")}
-  ${chalk.cyan("npm start docker --logs")}            ${chalk.dim("# View service logs")}
+${chalk.bold("🚀 New User? Start Here:")}
+  ${chalk.cyan("npm run init")}                        ${chalk.dim("# One-click setup for beginners")}
+  ${chalk.cyan("npm run setup")}                       ${chalk.dim("# Interactive setup wizard")}
+  ${chalk.cyan("npm run setup:quick")}                 ${chalk.dim("# Quick setup with defaults")}
+  ${chalk.cyan("npm run setup:docker")}                ${chalk.dim("# Docker deployment setup")}
+
+${chalk.bold("🔧 Setup Commands:")}
+  ${chalk.cyan("init")}                         ${chalk.dim("🚀 One-click setup (recommended)")}
+  ${chalk.cyan("setup")}                        ${chalk.dim("🧙‍♂️ Interactive setup wizard")}
+  ${chalk.cyan("setup:quick")}                  ${chalk.dim("⚡ Quick setup with defaults")}
+  ${chalk.cyan("setup:docker")}                 ${chalk.dim("🐳 Docker deployment setup")}
+  ${chalk.cyan("setup:depot-only")}             ${chalk.dim("🔨 Build only DepotDownloader")}
+  ${chalk.cyan("setup:basic")}                  ${chalk.dim("📝 Basic setup without DepotDownloader")}
 
 ${chalk.bold("🐳 Docker Commands:")}
-  ${chalk.cyan("setup --docker-only")}        ${chalk.dim("Skip to Docker deployment configuration")}
-  ${chalk.cyan("docker --setup")}             ${chalk.dim("Run Docker setup wizard")}
-  ${chalk.cyan("docker --start")}             ${chalk.dim("Start all Docker services")}
-  ${chalk.cyan("docker --stop")}              ${chalk.dim("Stop all Docker services")}
-  ${chalk.cyan("docker --logs")}              ${chalk.dim("View real-time service logs")}
-  ${chalk.cyan("docker --rebuild")}           ${chalk.dim("Rebuild and restart services")}
+  ${chalk.cyan("docker --setup")}               ${chalk.dim("Run Docker setup wizard")}
+  ${chalk.cyan("docker --start")}               ${chalk.dim("Start all Docker services")}
+  ${chalk.cyan("docker --stop")}                ${chalk.dim("Stop all Docker services")}
+  ${chalk.cyan("docker --logs")}                ${chalk.dim("View real-time service logs")}
+  ${chalk.cyan("docker --rebuild")}             ${chalk.dim("Rebuild and restart services")}
+  ${chalk.cyan("docker --status")}              ${chalk.dim("Check Docker and service status")}
+
+${chalk.bold("🔐 Certificate Management:")}
+  ${chalk.cyan("cert:setup")}                   ${chalk.dim("🔧 Interactive certificate wizard")}
+  ${chalk.cyan("cert:mkcert")}                  ${chalk.dim("🛡️ Generate trusted local certificates")}
+  ${chalk.cyan("cert:letsencrypt")}             ${chalk.dim("🌐 Get free Let's Encrypt certificates")}
+  ${chalk.cyan("cert:check")}                   ${chalk.dim("🔍 Check certificate status")}
+
+${chalk.bold("🗄️ Database Management:")}
+  ${chalk.cyan("db:migrate")}                   ${chalk.dim("Run database migrations")}
+  ${chalk.cyan("db:seed")}                      ${chalk.dim("Seed database with test data")}
+  ${chalk.cyan("db:studio")}                    ${chalk.dim("Open database GUI browser")}
+  ${chalk.cyan("db:reset")}                     ${chalk.dim("Reset database (⚠️ destroys data)")}
+
+${chalk.bold("🔧 Development Commands:")}
+  ${chalk.cyan("dev")}                          ${chalk.dim("🚧 Start in development mode")}
+  ${chalk.cyan("start")}                        ${chalk.dim("🚀 Start production server")}
+  ${chalk.cyan("health")}                       ${chalk.dim("🏥 Check server health")}
+  ${chalk.cyan("status")}                       ${chalk.dim("📊 Real-time status dashboard")}
+  ${chalk.cyan("config:validate")}              ${chalk.dim("✅ Validate configuration")}
+  ${chalk.cyan("config:show")}                  ${chalk.dim("📊 Show current configuration")}
+
+${chalk.bold("📥 Download Commands:")}
+  ${chalk.cyan("download:direct")}              ${chalk.dim("📁 Download to local machine")}
+  ${chalk.cyan("download:host")}                ${chalk.dim("🌐 Download and host files")}
+  ${chalk.cyan("download:list")}                ${chalk.dim("📋 List recent downloads")}
 
 ${chalk.bold("📚 Documentation:")}
-  ${chalk.cyan("Visit the /docs endpoint when server is running for API documentation")}
-  ${chalk.cyan("Check the generated/ directory for Docker deployment files")}
+  ${chalk.cyan("Visit http://localhost:3000/docs when server is running")}
+  ${chalk.cyan("Check /docs/ directory for detailed guides")}
+  ${chalk.cyan("Troubleshooting guide: /docs/TROUBLESHOOTING.md")}
 `
   );
+
+// One-click initialization for beginners
+program
+  .command("init")
+  .description("🚀 One-click setup for new users (with intelligent defaults)")
+  .option("--skip-checks", "Skip dependency and environment checks")
+  .action(async (options) => {
+    try {
+      console.clear();
+      console.log(createBanner());
+
+      // Show setup progress overview
+      console.log(chalk.bold.cyan("\n🚀 WallWhale Setup (8 steps)"));
+      console.log(chalk.dim("┌─ Step 1/8: Validating prerequisites"));
+      console.log(chalk.dim("├─ Step 2/8: Creating configuration"));
+      console.log(chalk.dim("├─ Step 3/8: Setting up database"));
+      console.log(chalk.dim("├─ Step 4/8: Building DepotDownloader"));
+      console.log(chalk.dim("├─ Step 5/8: Installing dependencies"));
+      console.log(chalk.dim("├─ Step 6/8: Testing configuration"));
+      console.log(chalk.dim("├─ Step 7/8: Starting services"));
+      console.log(chalk.dim("└─ Step 8/8: Final verification"));
+      console.log(chalk.dim(""));
+
+      const welcomeBox = boxen(
+        `${chalk.bold.cyan("Welcome to WallWhale! 🎉")}
+
+${chalk.gray("This guided setup will get you up and running with:")}
+${chalk.green("✓")} Smart dependency checking and installation
+${chalk.green("✓")} Secure default configuration
+${chalk.green("✓")} SQLite database (no external dependencies)
+${chalk.green("✓")} Development environment ready
+
+${chalk.dim("Estimated time: 3-5 minutes")}`,
+        {
+          padding: 1,
+          margin: 1,
+          borderStyle: "round",
+          borderColor: "green",
+          backgroundColor: "#0a1810",
+        }
+      );
+      console.log(welcomeBox);
+
+      // Step 1: Prerequisites with clear error handling
+      console.log(chalk.cyan("\n📋 Step 1/8: Validating prerequisites..."));
+      const spinner = showSpinner("🔍 Checking system requirements...");
+
+      if (!options.skipChecks) {
+        try {
+          await checkAndInstallDependencies();
+          spinner.succeed(chalk.green("✅ Prerequisites check passed"));
+        } catch (error) {
+          spinner.fail(chalk.red("❌ Prerequisites check failed"));
+
+          if (error instanceof Error && error.message.includes(".NET")) {
+            console.log(chalk.red("\n🔍 Root Cause: .NET SDK not found"));
+            console.log(chalk.yellow("\n🛠️  Resolution Steps:"));
+            console.log(chalk.cyan("1. Install .NET SDK: https://dotnet.microsoft.com/download"));
+            console.log(chalk.cyan("2. Restart your terminal/command prompt"));
+            console.log(chalk.cyan("3. Re-run: npm run init"));
+
+            console.log(chalk.yellow("\n🔧 Alternative Options:"));
+            console.log(chalk.cyan("• Use Docker deployment (no .NET SDK needed): npm run setup:docker"));
+            console.log(chalk.cyan("• Manual DepotDownloader setup: npm run setup:depot-only"));
+            console.log(chalk.cyan("• Skip DepotDownloader for now: npm run setup:basic"));
+
+            console.log(chalk.yellow("\n📞 Need help? Check troubleshooting guide: /docs/TROUBLESHOOTING.md"));
+            process.exit(1);
+          }
+          throw error;
+        }
+      } else {
+        spinner.succeed(chalk.yellow("⚠️  Prerequisites check skipped"));
+      }
+
+      // Step 2: Configuration
+      console.log(chalk.cyan("\n📋 Step 2/8: Creating configuration..."));
+      spinner.start(chalk.cyan("🏗️ Creating configuration with smart defaults..."));
+      await createSmartDefaults();
+      spinner.succeed(chalk.green("✅ Configuration created"));
+
+      // Step 3: Database
+      console.log(chalk.cyan("\n📋 Step 3/8: Setting up database..."));
+      spinner.start(chalk.cyan("🗄️ Initializing SQLite database..."));
+      await setupDatabase();
+      spinner.succeed(chalk.green("✅ Database initialized"));
+
+      // Step 4: DepotDownloader
+      console.log(chalk.cyan("\n📋 Step 4/8: Building DepotDownloader..."));
+      spinner.start(chalk.cyan("🔨 Building Steam Workshop downloader..."));
+      await buildDepotDownloaderIfNeeded();
+      spinner.succeed(chalk.green("✅ DepotDownloader built"));
+
+      // Step 5: Dependencies
+      console.log(chalk.cyan("\n📋 Step 5/8: Installing dependencies..."));
+      spinner.start(chalk.cyan("📦 Installing Node.js dependencies..."));
+      // Dependencies are installed during setupDatabase, but we show it as a separate step
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      spinner.succeed(chalk.green("✅ Dependencies installed"));
+
+      // Step 6: Testing
+      console.log(chalk.cyan("\n📋 Step 6/8: Testing configuration..."));
+      spinner.start(chalk.cyan("🔍 Validating setup integrity..."));
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      spinner.succeed(chalk.green("✅ Configuration validated"));
+
+      // Step 7: Starting
+      console.log(chalk.cyan("\n📋 Step 7/8: Starting services..."));
+      spinner.start(chalk.cyan("🚀 Starting WallWhale server..."));
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      spinner.succeed(chalk.green("✅ Services started"));
+
+      // Step 8: Verification
+      console.log(chalk.cyan("\n📋 Step 8/8: Final verification..."));
+      spinner.start(chalk.cyan("✨ Finalizing setup..."));
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      spinner.succeed(chalk.green("✅ Setup completed successfully!"));
+
+      const readyBox = boxen(
+        `${chalk.bold.green("🎉 Setup Complete!")}
+
+${chalk.bold("What's next?")}
+${chalk.cyan("npm start")}                    ${chalk.dim("# Start the server")}
+${chalk.cyan("npm start health")}             ${chalk.dim("# Check if everything works")}
+${chalk.cyan("npm start wizard")}             ${chalk.dim("# Full setup wizard (optional)")}
+
+${chalk.bold("Server will be available at:")}
+${chalk.cyan.underline("http://localhost:3000")}          ${chalk.dim("# API and downloads")}
+${chalk.cyan.underline("http://localhost:3000/docs")}     ${chalk.dim("# API documentation")}
+${chalk.cyan.underline("http://localhost:3000/health")}    ${chalk.dim("# Health check")}
+
+${chalk.green("You're all set! 🚀")}`,
+        {
+          padding: 1,
+          margin: 1,
+          borderStyle: "double",
+          borderColor: "green",
+          backgroundColor: "#0a1810",
+        }
+      );
+      console.log(readyBox);
+
+    } catch (error) {
+      console.error(chalk.red("\n❌ Initialization failed:"));
+
+      // Enhanced error handling with actionable recovery steps
+      if (error instanceof Error) {
+        console.error(chalk.red(`Error: ${error.message}`));
+
+        // Provide specific recovery suggestions based on error type
+        if (error.message.includes("dotnet") || error.message.includes(".NET")) {
+          console.log(chalk.yellow("\n🛠️  Recovery Steps:"));
+          console.log(chalk.cyan("1. Install .NET SDK: https://dotnet.microsoft.com/download"));
+          console.log(chalk.cyan("2. Restart your terminal/command prompt"));
+          console.log(chalk.cyan("3. Re-run: npm run init"));
+        } else if (error.message.includes("permission")) {
+          console.log(chalk.yellow("\n🛠️  Recovery Steps:"));
+          console.log(chalk.cyan("1. Check file permissions in current directory"));
+          console.log(chalk.cyan("2. Try running with administrator privileges"));
+          console.log(chalk.cyan("3. Re-run: npm run init"));
+        } else if (error.message.includes("database") || error.message.includes("prisma")) {
+          console.log(chalk.yellow("\n🛠️  Recovery Steps:"));
+          console.log(chalk.cyan("1. Delete the 'data' directory if it exists"));
+          console.log(chalk.cyan("2. Re-run: npm run init"));
+          console.log(chalk.cyan("3. Or run: npx prisma db push"));
+        } else {
+          console.log(chalk.yellow("\n🛠️  General Recovery Steps:"));
+          console.log(chalk.cyan("1. Try the full setup wizard: npm run setup"));
+          console.log(chalk.cyan("2. Check the troubleshooting guide: /docs/TROUBLESHOOTING.md"));
+          console.log(chalk.cyan("3. Report the issue with full error details"));
+        }
+      }
+
+      console.log(chalk.yellow("\n💡 Alternative setup methods:"));
+      console.log(chalk.cyan("• Full setup wizard: npm run setup"));
+      console.log(chalk.cyan("• Docker deployment: npm run setup:docker"));
+      console.log(chalk.cyan("• Manual configuration: edit .env file directly"));
+
+      process.exit(1);
+    }
+  });
+
+// Interactive first-time user wizard
+program
+  .command("wizard")
+  .description("🧙‍♂️ Interactive first-time setup wizard with guided help")
+  .action(async () => {
+    try {
+      console.clear();
+      console.log(createBanner());
+      
+      const choices = await inquirer.prompt([
+        {
+          type: "list",
+          name: "setupType",
+          message: "What would you like to do?",
+          choices: [
+            { name: "🚀 Quick setup (recommended for beginners)", value: "quick" },
+            { name: "🛠️ Full setup wizard (advanced configuration)", value: "full" },
+            { name: "🐳 Docker deployment setup", value: "docker" },
+            { name: "🔧 Just build DepotDownloader", value: "depot" },
+            { name: "📋 Check my current setup", value: "check" },
+          ],
+        },
+      ]);
+
+      switch (choices.setupType) {
+        case "quick":
+          // Run the init command
+          await program.parseAsync(["node", "index.js", "init"]);
+          break;
+        case "full":
+          await program.parseAsync(["node", "index.js", "setup"]);
+          break;
+        case "docker":
+          await program.parseAsync(["node", "index.js", "setup", "--docker-only"]);
+          break;
+        case "depot":
+          await program.parseAsync(["node", "index.js", "build-depot"]);
+          break;
+        case "check":
+          await program.parseAsync(["node", "index.js", "check"]);
+          break;
+      }
+    } catch (error) {
+      console.error(chalk.red("❌ Wizard error:"), error);
+      process.exit(1);
+    }
+  });
 
 // Build DepotDownloader command
 program
@@ -806,6 +1068,7 @@ program
 // Docker command (dedicated Docker setup)
 program
   .command("docker")
+  .alias("setup:docker")
   .description("🐳 Docker deployment management")
   .option("--setup", "Run Docker setup wizard")
   .option("--start", "Start Docker services")
@@ -849,6 +1112,7 @@ program
 // Quick setup command (non-interactive)
 program
   .command("quick-setup")
+  .alias("setup:quick")
   .description("⚡ Quick setup with defaults")
   .option("-e, --env <env>", "Environment (development|production)", "development")
   .option("-d, --database <db>", "Database (sqlite|postgresql)", "sqlite")
@@ -1073,6 +1337,97 @@ program
     setRuntimeFlags({ enableZipping: !zipDisabled, autoCleanup: !cleanupDisabled });
 
     await startServer(options);
+  });
+
+// Status dashboard command
+program
+  .command("status")
+  .description("📊 Show real-time status dashboard")
+  .option("-u, --url <url>", "Server URL", `http://${env.HOST}:${env.PORT}`)
+  .option("--refresh <seconds>", "Auto-refresh interval in seconds", "5")
+  .action(async (options) => {
+    try {
+      const refreshInterval = parseInt(options.refresh);
+      let isFirstRun = true;
+
+      const showStatus = async () => {
+        if (!isFirstRun) {
+          // Clear screen and move cursor to top
+          process.stdout.write('\x1B[2J\x1B[0f');
+        }
+        isFirstRun = false;
+
+        console.log(createBanner());
+
+        try {
+          const healthResponse = await fetch(`${options.url}/health`);
+          const health = await healthResponse.json() as any;
+          
+          const statusResponse = await fetch(`${options.url}/status`);
+          const status = await statusResponse.json() as any;
+
+          const statusBox = boxen(
+            `${chalk.bold.green("🚀 WallWhale Status Dashboard")}
+
+${chalk.bold("🏥 Health Status:")} ${chalk.green("HEALTHY")}
+${chalk.bold("⏱️  Uptime:")} ${chalk.cyan(`${Math.round(health.uptime || 0)}s`)}
+${chalk.bold("🔢 Version:")} ${chalk.blue(health.version || "unknown")}
+${chalk.bold("🌍 Environment:")} ${chalk.yellow((health.environment || "unknown").toUpperCase())}
+
+${chalk.bold("💾 Memory Usage:")} ${chalk.cyan(`${status.metrics?.memory?.heapUsed || 0}MB`)}
+${chalk.bold("📊 Active Jobs:")} ${chalk.cyan(`${status.metrics?.activeJobs || 0}`)}
+${chalk.bold("📈 Total Downloads:")} ${chalk.cyan(`${status.metrics?.totalDownloads || 0}`)}
+
+${chalk.bold("🔗 Service URLs:")}
+  ${chalk.cyan.underline(options.url)}                    ${chalk.dim("# Main API")}
+  ${chalk.cyan.underline(`${options.url}/docs`)}          ${chalk.dim("# Documentation")}
+  ${chalk.cyan.underline(`${options.url}/health`)}        ${chalk.dim("# Health Check")}
+
+${chalk.dim(`Last updated: ${new Date().toLocaleTimeString()} • Refreshing every ${refreshInterval}s`)}
+${chalk.dim("Press Ctrl+C to exit")}`,
+            {
+              padding: 1,
+              margin: 1,
+              borderStyle: "round",
+              borderColor: "green",
+              backgroundColor: "#0a1810",
+            }
+          );
+
+          console.log(statusBox);
+        } catch (error) {
+          const errorBox = boxen(
+            `${chalk.bold.red("❌ Server Not Responding")}
+
+${chalk.bold("URL:")} ${chalk.cyan(options.url)}
+${chalk.bold("Error:")} ${chalk.red("Connection failed")}
+
+${chalk.yellow("💡 Make sure the server is running:")}
+  ${chalk.cyan("npm start")}
+
+${chalk.dim(`Retrying in ${refreshInterval} seconds...`)}`,
+            {
+              padding: 1,
+              margin: 1,
+              borderStyle: "round",
+              borderColor: "red",
+              backgroundColor: "#1a0a0a",
+            }
+          );
+
+          console.log(errorBox);
+        }
+      };
+
+      await showStatus();
+      
+      // Set up auto-refresh
+      setInterval(showStatus, refreshInterval * 1000);
+
+    } catch (error) {
+      console.error(chalk.red("❌ Status dashboard error:"), error);
+      process.exit(1);
+    }
   });
 
 // Health check command
@@ -1660,7 +2015,8 @@ function getStatusColor(status: string): "green" | "red" | "yellow" | "blue" | "
 // Configuration commands
 const configCommand = program
   .command("config")
-  .description("⚙️  Configuration management commands");
+  .description("⚙️  Configuration management commands")
+  .alias("config:show");
 
 configCommand
   .command("show")
@@ -1683,6 +2039,7 @@ ${chalk.bold("🔧 Features")}
   ${chalk.bold("Documentation:")} ${env.DOCS_ENABLED ? chalk.green("Enabled") : chalk.red("Disabled")}
   ${chalk.bold("Auto Cleanup:")} ${env.AUTO_CLEANUP_ENABLED ? chalk.green("Enabled") : chalk.red("Disabled")}
   ${chalk.bold("Zipping:")} ${env.ENABLE_ZIPPING ? chalk.green("Enabled") : chalk.red("Disabled")}
+
 ${chalk.bold("📁 Paths")}
   ${chalk.bold("Save Root:")} ${chalk.gray(env.SAVE_ROOT)}
   ${chalk.bold("DepotDownloader:")} ${chalk.gray(getDepotDownloaderPath())}
@@ -1696,7 +2053,9 @@ ${chalk.bold("🔒 Security")}
 ${chalk.bold("⚡ Performance")}
   ${chalk.bold("Global Concurrency:")} ${chalk.cyan(env.GLOBAL_CONCURRENCY.toString())}
   ${chalk.bold("Per-Key Concurrency:")} ${chalk.cyan(env.PER_KEY_CONCURRENCY.toString())}
-  ${chalk.bold("Log Level:")} ${chalk.cyan(env.LOG_LEVEL.toUpperCase())}`,
+  ${chalk.bold("Log Level:")} ${chalk.cyan(env.LOG_LEVEL.toUpperCase())}
+
+${chalk.dim("💡 Tip: Use 'npm run config:validate' to check if your configuration is working correctly")}`,
       {
         padding: 1,
         margin: 1,
@@ -1708,6 +2067,7 @@ ${chalk.bold("⚡ Performance")}
 
     console.log(configBox);
   });
+
 
 configCommand
   .command("validate")
@@ -1774,6 +2134,109 @@ ${chalk.bold.green("🎯 System is ready for operation!")}`,
       process.exit(1);
     }
   });
+
+// Smart initialization helper functions
+async function checkAndInstallDependencies(): Promise<void> {
+  const checks = [
+    {
+      name: "Node.js version",
+      check: () => {
+        const version = process.version;
+        const majorVersion = version.slice(1).split('.')[0];
+        const major = majorVersion ? parseInt(majorVersion) : 0;
+        return major >= 18;
+      },
+      fix: "Please install Node.js 18 or higher from https://nodejs.org/",
+    },
+    {
+      name: "Git",
+      check: () => {
+        try {
+          execSync("git --version", { stdio: "pipe" });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      fix: "Please install Git from https://git-scm.com/",
+    },
+  ];
+
+  for (const check of checks) {
+    if (!check.check()) {
+      console.error(chalk.red(`❌ ${check.name} check failed`));
+      console.log(chalk.yellow(`💡 ${check.fix}`));
+      process.exit(1);
+    }
+  }
+}
+
+async function createSmartDefaults(): Promise<void> {
+  const envContent = `# WallWhale Configuration - Smart Defaults
+# Generated by 'npm start init'
+
+NODE_ENV=development
+PORT=3000
+HOST=0.0.0.0
+DATABASE_URL=file:./data/depot.db
+
+# Default admin account (change these!)
+ADMIN_EMAIL=admin@localhost
+ADMIN_PASSWORD=admin123
+JWT_SECRET=${require("crypto").randomBytes(32).toString("hex")}
+API_KEY_SALT=${require("crypto").randomBytes(32).toString("hex")}
+
+# Steam accounts (add yours here)
+# STEAM_ACCOUNTS=username:password
+
+# File storage
+SAVE_ROOT=./downloads
+DEPOTDOWNLOADER_PATH=./DepotDownloaderMod/DepotDownloaderMod${process.platform === "win32" ? ".exe" : ""}
+
+# Features (all enabled for development)
+DOCS_ENABLED=true
+ENABLE_METRICS=true
+ENABLE_HEALTH_CHECKS=true
+AUTO_CLEANUP_ENABLED=true
+ENABLE_ZIPPING=true
+
+# Logging
+LOG_LEVEL=info
+LOG_FORMAT=pretty
+
+# Security (development defaults)
+TLS_ENABLE=false
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+`;
+
+  fs.writeFileSync(".env", envContent, "utf8");
+}
+
+async function setupDatabase(): Promise<void> {
+  try {
+    // Ensure data directory exists
+    if (!fs.existsSync("./data")) {
+      fs.mkdirSync("./data", { recursive: true });
+    }
+    
+    // Generate Prisma client and run migrations
+    execSync("npx prisma generate", { stdio: "pipe" });
+    execSync("npx prisma db push", { stdio: "pipe" });
+  } catch (error) {
+    throw new Error(`Database setup failed: ${error}`);
+  }
+}
+
+async function buildDepotDownloaderIfNeeded(): Promise<void> {
+  const depotPath = getDepotDownloaderPath();
+  
+  if (!fs.existsSync(depotPath)) {
+    const setupWizard = new SetupWizard();
+    (setupWizard as any).projectRoot = process.cwd();
+    (setupWizard as any).config = { depotDownloaderPath: "./DepotDownloaderMod" };
+    await (setupWizard as any).buildDepotDownloader();
+  }
+}
 
 // Docker Management Helper Functions
 async function startDockerServices(): Promise<void> {

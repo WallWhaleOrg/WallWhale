@@ -703,15 +703,48 @@ ${chalk.dim("Takes about 3-5 minutes to complete.")}`,
   }
 
   private async buildDepotDownloader(): Promise<void> {
+    console.log(chalk.cyan("\n🔨 Building DepotDownloader (4 steps)"));
+    console.log(chalk.dim("┌─ Step 1/4: Checking .NET SDK"));
+    console.log(chalk.dim("├─ Step 2/4: Downloading source code"));
+    console.log(chalk.dim("├─ Step 3/4: Cross-platform compilation"));
+    console.log(chalk.dim("└─ Step 4/4: Installing binaries"));
+
     const spinner = ora("Setting up DepotDownloader...").start();
 
     try {
-      // Check if .NET 9 SDK is installed
-      spinner.text = "Checking .NET 9 SDK...";
-      await this.checkDotNetSDK();
+      // Step 1: Check .NET SDK with detailed error handling
+      console.log(chalk.cyan("\n📋 Step 1/4: Checking .NET SDK..."));
+      spinner.text = "🔍 Verifying .NET SDK installation...";
 
-      // Clone DepotDownloader repository
-      spinner.text = "Downloading DepotDownloader source...";
+      try {
+        await this.checkDotNetSDK();
+        spinner.succeed(chalk.green("✅ .NET SDK check passed"));
+      } catch (error) {
+        spinner.fail(chalk.red("❌ .NET SDK check failed"));
+
+        console.log(chalk.red("\n🔍 Root Cause: .NET SDK not found or incompatible"));
+        console.log(chalk.yellow("\n🛠️  Resolution Steps:"));
+        console.log(chalk.cyan("1. Install .NET SDK: https://dotnet.microsoft.com/download"));
+        console.log(chalk.cyan("   • Download .NET 9 SDK (or .NET 6/8 as minimum)"));
+        console.log(chalk.cyan("   • Windows: Run the installer"));
+        console.log(chalk.cyan("   • macOS: brew install --cask dotnet-sdk"));
+        console.log(chalk.cyan("   • Linux: Follow platform-specific instructions"));
+        console.log(chalk.cyan("2. Restart your terminal/command prompt"));
+        console.log(chalk.cyan("3. Verify installation: dotnet --version"));
+        console.log(chalk.cyan("4. Re-run setup"));
+
+        console.log(chalk.yellow("\n🔧 Alternative Options:"));
+        console.log(chalk.cyan("• Use Docker deployment (no .NET SDK needed): npm run setup:docker"));
+        console.log(chalk.cyan("• Manual DepotDownloader setup later: npm run setup:depot-only"));
+        console.log(chalk.cyan("• Skip for now and configure manually"));
+
+        console.log(chalk.yellow("\n📞 Need help? Check: /docs/TROUBLESHOOTING.md#dotnet-sdk"));
+        throw error;
+      }
+
+      // Step 2: Download source code
+      console.log(chalk.cyan("\n📋 Step 2/4: Downloading source code..."));
+      spinner.start(chalk.cyan("📥 Cloning DepotDownloader repository..."));
       const tempDir = path.join(this.projectRoot, "temp_depot_build");
 
       if (fs.existsSync(tempDir)) {
@@ -741,6 +774,11 @@ ${chalk.dim("Takes about 3-5 minutes to complete.")}`,
         throw new Error(`Solution file not found at: ${solutionFile}`);
       }
       console.log(chalk.green("✓ Project and solution files found"));
+      spinner.succeed(chalk.green("✅ Source code downloaded"));
+
+      // Step 3: Cross-platform compilation
+      console.log(chalk.cyan("\n📋 Step 3/4: Cross-platform compilation..."));
+      spinner.start(chalk.cyan("🔨 Building for Windows and Linux..."));
 
       // Modify the project file for cross-platform build
       spinner.text = "Configuring build for cross-platform...";
@@ -784,8 +822,11 @@ ${chalk.dim("Takes about 3-5 minutes to complete.")}`,
         }
       );
 
-      // Move binaries to the correct location
-      spinner.text = "Installing DepotDownloader binaries...";
+      spinner.succeed(chalk.green("✅ Cross-platform build completed"));
+
+      // Step 4: Install binaries
+      console.log(chalk.cyan("\n📋 Step 4/4: Installing binaries..."));
+      spinner.start(chalk.cyan("📦 Installing DepotDownloader binaries..."));
       console.log(chalk.dim("\nInstalling binaries to DepotDownloaderMod folder..."));
       await this.installDepotDownloaderBinaries(tempDir);
 
@@ -794,23 +835,56 @@ ${chalk.dim("Takes about 3-5 minutes to complete.")}`,
       console.log(chalk.dim(`\nCleaning up temp directory: ${tempDir}`));
       fs.rmSync(tempDir, { recursive: true, force: true });
       console.log(chalk.dim("Temp directory removed"));
-      spinner.succeed("DepotDownloader built and installed successfully");
+      spinner.succeed(chalk.green("✅ DepotDownloader installation completed"));
+
+      console.log(chalk.green("\n🎉 DepotDownloader is ready!"));
+      console.log(chalk.dim("✓ Windows binary: DepotDownloaderMod/DepotDownloaderMod.exe"));
+      console.log(chalk.dim("✓ Linux binary: DepotDownloaderMod/DepotDownloaderMod"));
+      console.log(chalk.dim("✓ LICENSE file included"));
+
     } catch (error) {
-      spinner.fail("Failed to build DepotDownloader");
+      spinner.fail("DepotDownloader build failed");
 
-      // Provide more detailed error information
+      // Enhanced error handling with actionable recovery steps
+      console.log(chalk.red("\n❌ Build Error Details:"));
+
       if (error instanceof Error) {
-        console.log(chalk.red(`\n❌ Build Error: ${error.message}`));
+        console.error(chalk.red(`Error: ${error.message}`));
 
-        // Check if it's a dotnet command issue
-        if (error.message.includes("dotnet")) {
-          console.log(chalk.yellow("\n💡 Troubleshooting tips:"));
-          console.log(chalk.dim("1. Make sure .NET 9 SDK is properly installed"));
-          console.log(chalk.dim("2. Try running 'dotnet --version' to verify installation"));
-          console.log(chalk.dim("3. Restart your terminal/command prompt"));
-          console.log(chalk.dim("4. Check if git is installed and available in PATH"));
+        // Provide specific troubleshooting based on error type
+        if (error.message.includes("dotnet") || error.message.includes(".NET")) {
+          console.log(chalk.yellow("\n🛠️  .NET SDK Troubleshooting:"));
+          console.log(chalk.cyan("1. Verify .NET SDK installation:"));
+          console.log(chalk.dim("   dotnet --version"));
+          console.log(chalk.cyan("2. Restart your terminal/command prompt"));
+          console.log(chalk.cyan("3. Check PATH environment variable includes .NET tools"));
+          console.log(chalk.cyan("4. Try reinstalling .NET SDK"));
+        } else if (error.message.includes("git")) {
+          console.log(chalk.yellow("\n🛠️  Git Troubleshooting:"));
+          console.log(chalk.cyan("1. Install Git: https://git-scm.com/"));
+          console.log(chalk.cyan("2. Verify Git is in PATH: git --version"));
+          console.log(chalk.cyan("3. Check internet connection"));
+        } else if (error.message.includes("permission") || error.message.includes("access")) {
+          console.log(chalk.yellow("\n🛠️  Permission Troubleshooting:"));
+          console.log(chalk.cyan("1. Check write permissions in current directory"));
+          console.log(chalk.cyan("2. Try running with administrator privileges"));
+          console.log(chalk.cyan("3. Check antivirus software interference"));
+        } else if (error.message.includes("disk") || error.message.includes("space")) {
+          console.log(chalk.yellow("\n🛠️  Disk Space Troubleshooting:"));
+          console.log(chalk.cyan("1. Free up disk space (need ~500MB)"));
+          console.log(chalk.cyan("2. Check available space: df -h (Linux/Mac) or disk usage (Windows)"));
+          console.log(chalk.cyan("3. Clean temporary files"));
         }
       }
+
+      console.log(chalk.yellow("\n🔧 Alternative Setup Options:"));
+      console.log(chalk.cyan("• Docker deployment (no build required): npm run setup:docker"));
+      console.log(chalk.cyan("• Manual DepotDownloader setup: npm run setup:depot-only"));
+      console.log(chalk.cyan("• Skip DepotDownloader for now: continue without it"));
+
+      console.log(chalk.yellow("\n📞 Need more help?"));
+      console.log(chalk.cyan("• Check troubleshooting guide: /docs/TROUBLESHOOTING.md"));
+      console.log(chalk.cyan("• Report issue with build logs: /logs/depot-build.log"));
 
       throw new Error(
         `DepotDownloader build failed: ${error instanceof Error ? error.message : String(error)}`

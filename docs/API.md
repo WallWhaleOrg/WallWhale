@@ -1,5 +1,20 @@
 # 📚 API Reference
 
+## 📋 Table of Contents
+
+- [Authentication](#authentication)
+- [Base URL](#base-url)
+- [API Endpoints](#api-endpoints)
+  - [Authentication Endpoints](#authentication-endpoints)
+  - [Download Management](#download-management)
+  - [Administrative Endpoints](#administrative-endpoints)
+- [API Key Scopes](#api-key-scopes)
+- [Rate Limiting](#rate-limiting)
+- [Error Responses](#error-responses)
+- [Health & Monitoring](#health--monitoring)
+- [Interactive Documentation](#interactive-documentation)
+- [Client Examples](#client-examples)
+
 ## Authentication
 
 The API supports two authentication methods:
@@ -661,3 +676,17 @@ curl -N "https://api.example.com/v1/downloads/download_abc123/logs" \
   -H "X-API-Key: your-api-key" \
   -H "Accept: text/event-stream"
 ```
+
+---
+
+## 📚 Related Documentation
+
+- **[Authentication Guide](AUTH.md)** - Detailed authentication and authorization
+- **[Security Guide](SECURITY.md)** - Security best practices and configuration
+- **[CLI Reference](CLI.md)** - Command-line API usage examples
+- **[Configuration Guide](CONFIGURATION.md)** - Environment and server configuration
+
+---
+
+**Last Updated:** January 2025
+**Author:** WallWhale Development Team

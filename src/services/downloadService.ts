@@ -48,10 +48,27 @@ export async function createDownloadJob({
   app: FastifyInstance;
 }) {
   const id = extractId(urlOrId);
-  if (!id) throw new Error("Invalid url or id");
+  if (!id) {
+    throw new Error(`Invalid Workshop URL or ID format. Expected format: steam://url/CommunityFilePage/123456789 or just the numeric ID like 123456789`);
+  }
 
   const saveBase = saveRoot ?? env.SAVE_ROOT;
   const target = path.join(saveBase, "projects", "myprojects", id);
+
+  // Validate Steam account exists before creating job
+  const steamAccount = await app.prisma.steamUser.findFirst({
+    where: { name: accountName },
+  });
+  
+  if (!steamAccount) {
+    throw new Error(`Steam account '${accountName}' not found. Add it first using the admin panel or API.`);
+  }
+
+  // Check if DepotDownloader is available
+  const depotPath = getDepotDownloaderPath();
+  if (!existsSync(depotPath)) {
+    throw new Error(`DepotDownloader not found at ${depotPath}. Run 'npm start build-depot' first.`);
+  }
 
   const job: Job = {
     id: randomUUID(),
@@ -63,6 +80,13 @@ export async function createDownloadJob({
   jobs.set(job.id, job);
   const log = new PassThrough();
   logStreams.set(job.id, log);
+
+  // Enhanced logging with user-friendly messages
+  log.write(`🚀 Download job created for Workshop item ${id}\n`);
+  log.write(`📁 Will be saved to: ${target}\n`);
+  log.write(`👤 Using Steam account: ${accountName}\n`);
+  log.write(`⚙️ Zipping: ${env.ENABLE_ZIPPING ? 'Enabled' : 'Disabled'}\n`);
+  log.write(`🧹 Auto-cleanup: ${env.AUTO_CLEANUP_ENABLED ? 'Enabled' : 'Disabled'}\n\n`);
 
   // Log job creation
   app.log.info(
@@ -189,13 +213,15 @@ async function runJob(
   });
   if (!acct) {
     job.status = "failed";
-    job.error = "Steam account not found in database";
+    job.error = `Steam account '${accountName}' not found. Please add it through the admin panel first.`;
     app.log.error({ jobId, accountName }, "Steam account not found in database");
-    log.write("ERROR: Steam account not found in database\n");
+    log.write(`❌ ERROR: Steam account '${accountName}' not found in database\n`);
+    log.write(`💡 HINT: Add Steam accounts through the admin panel at /admin\n`);
     log.end();
     return;
   }
   app.log.info({ jobId, accountName }, "Steam account located in database");
+  log.write(`✅ Steam account '${accountName}' found and verified\n`);
   // Decrypt password (stored passwords are AES-256-GCM encrypted)
   const password = decryptPassword(acct.encryptedPassword);
 
@@ -248,14 +274,16 @@ async function runJob(
   // check if executable exists
   if (!existsSync(exe)) {
     job.status = "failed";
-    job.error = "DepotDownloader executable not found";
+    job.error = `DepotDownloader executable not found at ${exe}`;
     app.log.error({ jobId, executable: exe }, "DepotDownloader executable not found");
-    log.write("ERROR: DepotDownloader executable not found\n");
+    log.write(`❌ ERROR: DepotDownloader executable not found at: ${exe}\n`);
+    log.write(`💡 HINT: Run 'npm start build-depot' to build DepotDownloader\n`);
     log.end();
     return;
   }
 
   app.log.info({ jobId, executable: exe }, "DepotDownloader executable verified");
+  log.write(`✅ DepotDownloader found at: ${exe}\n`);
 
   const args = [
     "-app",
@@ -288,11 +316,26 @@ async function runJob(
   });
   processes.set(jobId, child);
 
+  log.write(`🚀 Starting download of Workshop item ${pubfileId}...\n`);
+  log.write(`📂 Target directory: ${targetDir}\n\n`);
+
   child.stdout?.on("data", (d) => {
-    log.write(d);
+    const output = d.toString();
+    // Add emoji indicators for common DepotDownloader messages
+    let formattedOutput = output;
+    if (output.includes("Logging in user")) {
+      formattedOutput = `🔐 ${output}`;
+    } else if (output.includes("Downloading depot")) {
+      formattedOutput = `📥 ${output}`;
+    } else if (output.includes("Download complete")) {
+      formattedOutput = `✅ ${output}`;
+    } else if (output.includes("Error") || output.includes("Failed")) {
+      formattedOutput = `❌ ${output}`;
+    }
+    log.write(formattedOutput);
   });
   child.stderr?.on("data", (d) => {
-    log.write(d);
+    log.write(`⚠️  ${d}`);
   });
 
   let timer: NodeJS.Timeout | undefined;
@@ -320,7 +363,8 @@ async function runJob(
     if (code === 0) {
       job.status = "success";
       app.log.info({ jobId, pubfileId, code }, "DepotDownloader process completed successfully");
-      log.write("Download completed successfully\n");
+      log.write(`\n🎉 Download completed successfully!\n`);
+      log.write(`📂 Files saved to: ${targetDir}\n`);
       // delete the .DepotDownloader folder
       const depotDownloaderDir = path.join(targetDir, ".DepotDownloader");
       if (existsSync(depotDownloaderDir)) {
@@ -334,12 +378,15 @@ async function runJob(
       // Zip the downloaded directory (feature flag)
       const zipPath = path.join(targetDir, "..", `${pubfileId}.zip`);
       if (env.ENABLE_ZIPPING) {
+        log.write(`📦 Creating ZIP archive...\n`);
         await zipDirectory(targetDir, zipPath);
+        log.write(`✅ ZIP archive created: ${zipPath}\n`);
+      } else {
+        log.write(`ℹ️  Zipping disabled - files will remain uncompressed\n`);
       }
 
       if (!env.ENABLE_ZIPPING || existsSync(zipPath)) {
-        app.log.info({ jobId, zipPath }, "Archive created successfully");
-        log.write(`Archive created: ${zipPath}\n`);
+        app.log.info({ jobId, zipPath }, "Archive processing completed");
         await app.prisma.download.update({
           where: { id: jobId },
           data: { status: "SUCCESS", finishedAt: new Date(), zipPath: env.ENABLE_ZIPPING ? zipPath : undefined },
@@ -361,10 +408,18 @@ async function runJob(
         if (env.AUTO_CLEANUP_ENABLED) {
           await fs.rm(targetDir, { recursive: true, force: true });
           app.log.info({ jobId, targetDir }, "Temporary download folder cleaned up");
-          log.write(`Temporary folder cleaned up: ${targetDir}\n`);
+          log.write(`🧹 Cleaned up temporary files from: ${targetDir}\n`);
         } else {
           app.log.info({ jobId, targetDir }, "Auto-cleanup disabled; leaving temporary files in place");
-          log.write(`Auto-cleanup disabled; temp files preserved: ${targetDir}\n`);
+          log.write(`ℹ️  Auto-cleanup disabled - temporary files preserved at: ${targetDir}\n`);
+        }
+
+        const duration = Math.round((Date.now() - job.startedAt!) / 1000);
+        log.write(`\n🏁 Job completed in ${duration} seconds\n`);
+        if (env.ENABLE_ZIPPING && existsSync(zipPath)) {
+          const stats = await fs.stat(zipPath);
+          const sizeMB = Math.round(stats.size / 1024 / 1024 * 100) / 100;
+          log.write(`📊 Archive size: ${sizeMB} MB\n`);
         }
       } else {
         job.status = "failed";
@@ -393,7 +448,16 @@ async function runJob(
       job.status = "failed";
       job.error = `DepotDownloader process failed with exit code ${code}`;
       app.log.error({ jobId, pubfileId, exitCode: code }, "DepotDownloader process failed");
-      log.write(`ERROR: Process failed with exit code ${code}\n`);
+      log.write(`\n❌ Download failed with exit code ${code}\n`);
+      
+      // Provide helpful error messages based on common exit codes
+      if (code === 1) {
+        log.write(`💡 HINT: This usually means invalid Steam credentials or Workshop item not found\n`);
+      } else if (code === 2) {
+        log.write(`💡 HINT: Network connection error - check your internet connection\n`);
+      } else {
+        log.write(`💡 HINT: Check the error messages above for more details\n`);
+      }
 
       await app.prisma.download.update({
         where: { id: jobId },

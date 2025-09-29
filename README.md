@@ -1,374 +1,158 @@
-<img src="docs/images/banner.png"  />
+# WallWhale
 
-[![GitHub Stars](https://img.shields.io/github/stars/MIKTHATGUY/WallWhale?style=social)](https://github.com/MIKTHATGUY/WallWhale) [![Issues](https://img.shields.io/github/issues/MIKTHATGUY/WallWhale)](https://github.com/MIKTHATGUY/WallWhale/issues) [![License](https://img.shields.io/github/license/MIKTHATGUY/WallWhale)](LICENSE) [![Node Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
+<img src="docs/images/banner.png" alt="WallWhale Banner" />
 
-[![Docker](https://img.shields.io/badge/docker-ready-blue?logo=docker)](https://hub.docker.com) [![TypeScript](https://img.shields.io/badge/typescript-5.9-blue?logo=typescript)](https://typescriptlang.org) [![Fastify](https://img.shields.io/badge/fastify-5.5-green?logo=fastify)](https://fastify.io) [![Prisma](https://img.shields.io/badge/prisma-6.14-purple?logo=prisma)](https://prisma.io)   [![Codacy Badge](https://app.codacy.com/project/badge/Grade/e64ba2fae5ea469ab42e543944785526)](https://app.codacy.com/gh/MIKTHATGUY/WallWhale/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
+[![GitHub Stars](https://img.shields.io/github/stars/MIKTHATGUY/WallWhale?style=social)](https://github.com/MIKTHATGUY/WallWhale)
+[![Issues](https://img.shields.io/github/issues/MIKTHATGUY/WallWhale)](https://github.com/MIKTHATGUY/WallWhale/issues)
+[![License](https://img.shields.io/github/license/MIKTHATGUY/WallWhale)](LICENSE)
+[![Node Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
 
-**WallWhale** is a server and cli-tool for downloading and hosting Steam
-Built with TypeScript, Fastify,
-and Prisma, it provides secure API access, multi-account Steam integration,
-audit logging, and comprehensive monitoring. The system supports bulk downloads,
-automated deployments, and scales horizontally with Docker.
-## Important Notices
+**Enterprise Steam Workshop downloader** - Secure, scalable API server for downloading and hosting Steam Workshop content with multi-account support, audit logging, and production-ready monitoring.
+
+## ⚠️ Important Notices
 
 > [!WARNING]
-> **Docker Support Status: Experimental**
-> 
-> The current Docker implementation is in experimental status. While Docker is supported as a deployment target, functionality has not been fully validated in all environments. Production use is not recommended at this time as it may result in container instability or data integrity issues.
-
-> [!NOTE]
-> **Development Status: Active**
-> 
+> **🚧 Development Status: Active**
+>
 > This project is under active development with an evolving API surface. Core functionality and interfaces may undergo significant changes without prior notification. Please consider this when implementing integration solutions.
 
 > [!IMPORTANT]
-> **Legal Information**
-> 
+> **🔒 Legal Compliance**
+>
 > - **No Official Affiliation**: WallWhale is an independent project with no affiliation, endorsement, or official connection to Valve Corporation or Steam.
-> - **Supported Content**: This tool is specifically optimized for [Wallpaper Engine](https://www.wallpaperengine.io/en) content. While adaptable for other purposes with minor changes, no additional content types are officially supported.
-> - **Compliance Requirements**: In accordance with the Steam Subscriber Agreement, WallWhale requires valid credentials and will only download content legitimately owned by or accessible to the provided account. The tool respects and enforces all ownership verification.
-> - **User Responsibility**: Users bear sole responsibility for ensuring their legal right to use provided credentials. Project maintainers do not verify credential ownership and assume no liability for credential misuse.
+> - **Content Ownership**: This tool requires valid Steam credentials and will only download content legitimately owned by or accessible to the provided account.
+> - **User Responsibility**: Users bear sole responsibility for ensuring their legal right to use provided credentials. Project maintainers assume no liability for credential misuse.
 
+> [!WARNING]
+> **🐳 Docker Support: Experimental**
+>
+> The current Docker implementation is in experimental status. While Docker is supported as a deployment target, functionality has not been fully validated in all environments. Production use is not recommended as it may result in container instability or data integrity issues.
 
+## ⚡ Quick Start
 
-Get started in 60 seconds:
+> [!TIP]
+> **New to WallWhale?** Start with the [QUICK_START.md](QUICK_START.md) guide for the complete beginner's experience!
 
+Choose your path:
+
+### 🚀 New User (2 minutes)
 ```bash
-# Docker (recommended)
-docker-compose up -d
-curl http://localhost:3000/health
-
-# Local development
-git clone https://github.com/MIKTHATGUY/WallWhale/ && cd WallWhale&& npm install && npm run db:push && npm run setup && npm run dev
-```
-
-## Core components
-
-**API Server** (`src/index.ts`, `src/routes/`) - Fastify web server with
-authentication, rate limiting, and OpenAPI documentation. Handles download
-requests, user management, and real-time monitoring endpoints.
-
-**Download Engine** (`src/services/downloadService.ts`, `src/utils/depotDownloader.ts`) -
-Orchestrates Steam Workshop downloads using the DepotDownloader binary.
-Manages concurrent downloads, queue processing, and retry logic.
-
-**Database Layer** (`prisma/schema.prisma`, `src/plugins/prisma.ts`) - Prisma
-ORM with SQLite/PostgreSQL support. Stores user accounts, download history,
-audit logs, and system configuration.
-
-**Authentication System** (`src/plugins/auth.ts`, `src/utils/crypto.ts`) -
-Dual authentication with JWT tokens and API keys. Supports role-based access
-control and session management.
-
-**CLI Tools** (`src/commands/`, `src/utils/`) - Command-line interface for
-server setup, certificate management, direct downloads, and maintenance
-operations.
-
-**File Hosting** (`src/utils/fileHosting.ts`, `src/utils/directDownload.ts`) -
-Static file server with password protection, download tracking, and bandwidth
-limiting for serving downloaded workshop content.
-
-**Monitoring & Logging** (`src/plugins/audit.ts`, `src/utils/audit.ts`) -
-Comprehensive audit logging, Prometheus metrics, health checks, and
-structured JSON logging for production observability.
-
-**Security Layer** (`src/utils/certificates.ts`, `src/plugins/register.ts`) -
-TLS certificate management, input validation, CORS configuration, and
-secure headers for production deployments.
-
-## API workflow
-
-Download a workshop item:
-
-```bash
-curl -X POST http://localhost:3000/v1/downloads \
-  -H "Authorization: Bearer your-api-key" \
-  -H "Content-Type: application/json" \
-  -d '{"workshopId": "123456789", "steamAccount": "account_name"}'
-```
-
-Monitor progress:
-
-```bash
-curl http://localhost:3000/v1/downloads/download-id \
-  -H "Authorization: Bearer your-api-key"
-```
-
-## Production deployment
-
-Docker Compose with external database:
-
-```bash
-# Set environment variables
-export DATABASE_URL="postgresql://user:pass@host:5432/wallwhale"
-export JWT_SECRET="your-jwt-secret"
-
-# Deploy
-docker-compose -f docker-compose.prod.yml up -d
-
-# Verify deployment
-curl https://your-domain.com/health
-```
-
-## How to contribute
-
-1. Fork the repo and create a branch for your change.
-2. Install and run the app locally:
-
-```cmd
-copy .env.example .env
+git clone https://github.com/MIKTHATGUY/WallWhale.git && cd WallWhale
 npm install
-npm run dev
+npm run init  # One-click setup
+npm start     # Start server
 ```
 
-3. Run tests and linters before submitting a PR:
-
-```cmd
-npm run test
-npm run lint
-```
-
-4. Open a PR describing the change and linking related issues.
-
-See `docs/CONTRIBUTING.md` for detailed guidelines.
-
-## Docs & quick links
-
-- Features · docs/FEATURES.md
-- Architecture · docs/ARCHITECTURE.md
-- Configuration · docs/CONFIGURATION.md
-- API · docs/API.md
-- CLI · docs/CLI.md
-- Development · docs/DEVELOPMENT.md
-- Security · docs/SECURITY.md
-- Troubleshooting · docs/TROUBLESHOOTING.md
-
-## Support
-
-- Issues: https://github.com/MIKTHATGUY/WallWhale/issues
-- Docs: `docs/` folder in this repository
-
-## Acknowledgements
-
-Built for the Steam Workshop community. Thanks to contributors listed on the GitHub contributors tab.
-
----
-
-If anything is unclear, open an issue and we’ll help you get started.
-
-- **🔐 Enterprise Security** - JWT authentication, API keys, role-based access, audit logging
-- **⚡ High Performance** - Concurrent downloads, intelligent queuing, rate limiting
-- **🏗️ Production Ready** - Docker support, health checks, monitoring, auto-scaling
-- **🎮 Steam Integration** - Multi-account support, workshop downloads, automated authentication
-- **📊 Monitoring** - Prometheus metrics, structured logging, real-time health checks
-- **🔧 Developer Friendly** - TypeScript, comprehensive testing, modular architecture
-
-## 🚀 Quick Start
-
-### Docker (Recommended)
-
+### 🛠️ Developer
 ```bash
-# Clone the repository
-git clone https://github.com/wallwhale/wallwhale.git
-cd wallwhale
-
-# Start with Docker Compose
-docker-compose up -d
-
-# Check health
-curl https://localhost:3000/health
-```
-
-### Local Development
-
-```bash
-# Install dependencies
+git clone https://github.com/MIKTHATGUY/WallWhale.git && cd WallWhale
 npm install
-
-# Set up environment
 cp .env.example .env
-# Edit .env with your configuration
-
-# Initialize database
-npm run db:generate
-npm run db:push
-npm run db:seed
-
-# Generate certificates (development)
-npm run cert:mkcert
-
-# Start development server
-npm run dev
+npm run dev   # Development mode
 ```
 
-## 🏗️ Architecture
+### 🐳 Production (Docker)
+```bash
+git clone https://github.com/MIKTHATGUY/WallWhale.git && cd WallWhale
+npm run wizard  # Select Docker setup
+npm run docker:up
+```
 
-**Enterprise-grade microservice architecture:**
+**Need more details?** → [QUICK_START.md](QUICK_START.md) | [SETUP.md](SETUP.md)
 
-- **API Server** - Fastify-based REST API with OpenAPI documentation
-- **Download Engine** - Multi-threaded WallWhale integration
-- **Database Layer** - Prisma ORM with PostgreSQL/SQLite support
-- **Authentication** - JWT + API key dual authentication system
-- **Monitoring** - Prometheus metrics, structured logging, health checks
-- **Security** - TLS encryption, rate limiting, audit trails
+## ✨ Key Features
+
+| Feature | Description |
+|---------|-------------|
+| 🔐 **Security** | JWT + API key auth, audit logging, rate limiting |
+| ⚡ **Performance** | Concurrent downloads, intelligent queuing |
+| 🎮 **Steam** | Multi-account support, automated authentication |
+| 📊 **Monitoring** | Health checks, metrics, structured logging |
+| 🐳 **Deployment** | Docker, auto-scaling, load balancing |
+| 🔧 **Developer** | TypeScript, testing, modular architecture |
 
 ## 📚 Documentation
 
-### Quick Links
-- **[Features](docs/FEATURES.md)** - Enterprise features and capabilities
-- **[Architecture](docs/ARCHITECTURE.md)** - System design and components  
-- **[API Reference](docs/API.md)** - Complete API documentation
-- **[Configuration](docs/CONFIGURATION.md)** - Environment setup and options
-- **[Security](docs/SECURITY.md)** - Security model and best practices
-- **[Development](docs/DEVELOPMENT.md)** - Development setup and workflow
-- **[CLI Tools](docs/CLI.md)** - Command-line interface and automation
-- **[Troubleshooting](docs/TROUBLESHOOTING.md)** - Common issues and solutions
-- **[Contributing](docs/CONTRIBUTING.md)** - How to contribute to the project
+> [!INFO]
+> **Complete Documentation**: Browse the full [`docs/`](docs/) folder for comprehensive guides on all WallWhale features and capabilities.
 
-### Core Documentation
-- **Configuration**: Environment variables, database setup, TLS certificates
-- **API Usage**: Authentication, endpoints, rate limiting, error handling
-- **Security**: Encryption, network security, audit logging, best practices
-- **Operations**: Deployment, monitoring, scaling, maintenance
-- **Development**: Local setup, testing, code standards, workflows
+### 🚀 **[Quick Start](QUICK_START.md)** - Get running in 2 minutes
+### 🏗️ **[Setup Guide](SETUP.md)** - Detailed installation & configuration
+### 📖 **[API Docs](docs/API.md)** - Complete API reference
+### 🛠️ **[Development](docs/DEVELOPMENT.md)** - Contributing guidelines
 
-## 🔧 CLI Tools
+**All Documentation** → [`docs/`](docs/) folder
 
-Comprehensive command-line interface for server management:
+## 🛠️ Common Tasks
 
+### Download Content
 ```bash
-# Certificate management
-npm run cert:setup              # Interactive certificate wizard
-npm run cert:mkcert            # Generate trusted dev certificates
-npm run cert:letsencrypt       # Production Let's Encrypt certificates
-
-# Direct downloads (no server required)
-npm run cli download direct -i "123456789" -a "steam_account"
-
-# File hosting and sharing
-npm run cli download host -i "123456789" -p 8080 --password "secret"
-
-# Server management
-npm run health                 # Health check
-npm run config:validate        # Validate configuration
-npm run db:migrate            # Database migrations
-```
-
-## 🛠️ API Usage
-
-### Authentication
-
-```bash
-# Using API Key
-curl -H "Authorization: Bearer your-api-key" \
-     https://localhost:3000/v1/downloads
-
-# Using JWT Token
-curl -H "Authorization: Bearer jwt-token" \
-     https://localhost:3000/v1/downloads
-```
-
-### Download Workshop Item
-
-```bash
-curl -X POST https://localhost:3000/v1/downloads \
-  -H "Authorization: Bearer your-api-key" \
+# Via API
+curl -X POST http://localhost:3000/v1/downloads \
+  -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "workshopId": "123456789",
-    "steamAccount": "your_steam_account"
-  }'
+  -d '{"workshopId": "123456789", "steamAccount": "username"}'
+
+# Via CLI (no server needed)
+npm run cli download direct -i "123456789" -a "username"
 ```
 
-### Monitor Download
-
+### Check Status
 ```bash
-# Get download status
-curl https://localhost:3000/v1/downloads/download-id \
-  -H "Authorization: Bearer your-api-key"
+# Health check
+curl http://localhost:3000/health
 
-# Stream real-time logs
-curl https://localhost:3000/v1/downloads/download-id/logs \
-  -H "Authorization: Bearer your-api-key" \
-  -H "Accept: text/event-stream"
+# Monitor downloads
+curl http://localhost:3000/v1/downloads \
+  -H "Authorization: Bearer YOUR_API_KEY"
 ```
 
-## 🔐 Security Features
-
-- **Multi-Layer Authentication** - JWT tokens + API keys with scope-based permissions
-- **TLS Encryption** - End-to-end encryption with Let's Encrypt integration
-- **Rate Limiting** - Configurable per-user and global rate limits
-- **Audit Logging** - Comprehensive audit trail for all operations
-- **Input Validation** - Strict input validation and sanitization
-- **Network Security** - CORS configuration, secure headers, IP whitelisting
-
-## 📊 Monitoring & Operations
-
-- **Health Checks** - `/health` endpoint with detailed system status
-- **Metrics** - Prometheus metrics for performance monitoring
-- **Logging** - Structured JSON logging with configurable levels
-- **Auto-Scaling** - Docker Compose and Kubernetes support
-- **Backup** - Automated database and configuration backups
-
-## 🌐 Deployment Options
-
-### Docker Compose (Production)
+### File Hosting
 ```bash
-# Production deployment
-docker-compose -f docker-compose.prod.yml up -d
-
-# With external database
-docker-compose -f docker-compose.external-db.yml up -d
+# Host downloaded files
+npm run cli download host -i "123456789" -p 8080 --password "secret"
 ```
 
-### Kubernetes
-```bash
-# Deploy to Kubernetes
-kubectl apply -f k8s/
+## 🔧 Troubleshooting
 
-# Scale deployment
-kubectl scale deployment wallwhale-server --replicas=3
-```
+> [!NOTE]
+> **Need More Help?** Check the comprehensive [Troubleshooting Guide](docs/TROUBLESHOOTING.md) for detailed solutions to common issues.
 
-### Traditional Server
-```bash
-# Production build
-npm run build
+### Common Issues
 
-# Start production server
-npm run start:prod
-```
+**🚨 Setup Problems**
+- **Permission denied**: Run `chmod +x scripts/**/*.sh` on Linux/macOS
+- **Port in use**: Change `PORT` in `.env` or stop conflicting service
+- **Docker not found**: Install [Docker Desktop](https://docs.docker.com/get-docker/)
 
-## 🤝 Contributing
+**🎮 Steam Issues**
+- **Authentication fails**: Verify Steam credentials in `.env`
+- **Steam Guard**: Ensure Steam Guard is properly configured
+- **Account limitations**: Check Steam account restrictions
 
-We welcome contributions! Please see our [Contributing Guide](docs/CONTRIBUTING.md) for details on:
+**💾 Database Issues**
+- **SQLite errors**: Ensure `data/` directory exists and is writable
+- **PostgreSQL connection**: Verify connection string in `.env`
 
-- **Development Setup** - Local environment configuration
-- **Coding Standards** - TypeScript style guide and best practices
-- **Testing Guidelines** - Unit, integration, and e2e testing
-- **Pull Request Process** - Code review and merge workflow
+### 🆘 Getting Help
+1. **Check logs**: `npm run docker:logs` (Docker) or server console output
+2. **Health endpoint**: Visit `http://localhost:3000/health`
+3. **Environment check**: Run `npm run check`
+4. **Full documentation**: See [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+
+> [!TIP]
+> **Quick Health Check**: Use `npm run health` to verify your setup is working correctly!
+
+## 🤝 Support & Contributing
+
+- **🐛 Issues**: [GitHub Issues](https://github.com/MIKTHATGUY/WallWhale/issues)
+- **📖 Docs**: Browse the [`docs/`](docs/) folder
+- **🚀 Contributing**: See [CONTRIBUTING.md](docs/CONTRIBUTING.md)
 
 ## 📝 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🆘 Support
-
-- **Documentation**: Check the `/docs` directory for comprehensive guides
-- **Issues**: Report bugs and request features on [GitHub Issues](https://github.com/wallwhale/wallwhale/issues)
-- **Discussions**: Ask questions in [GitHub Discussions](https://github.com/wallwhale/wallwhale/discussions)
-- **Troubleshooting**: See [Troubleshooting Guide](docs/TROUBLESHOOTING.md) for common issues
-
-## 🏆 Enterprise Ready
-
-WallWhale is designed for enterprise environments with:
-
-- **High Availability** - Multi-instance deployment with load balancing
-- **Scalability** - Horizontal scaling with Docker and Kubernetes
-- **Security** - Enterprise-grade security features and audit compliance
-- **Monitoring** - Production-ready observability and alerting
-- **Support** - ~~Comprehensive documentation~~ and community support
+MIT License - see [LICENSE](LICENSE) file for details.
 
 ---
 
-**Built with ❤️ for the WallpaperEngine community**
+**Built with ❤️ for the Wallpaper Engine community** 🎮✨

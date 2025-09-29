@@ -5,6 +5,25 @@ management, Steam Workshop downloads, certificate handling, and deployment
 automation. All commands are executed through the main entry point with
 enterprise-grade features including security, monitoring, and scalability.
 
+## 📋 Table of Contents
+
+- [How WallWhale CLI Works](#how-wallwhale-cli-works)
+- [Quick Start Guide](#quick-start-guide)
+- [Core Commands](#core-commands)
+  - [Server Management](#server-management)
+  - [Setup & Configuration](#setup--configuration)
+  - [Docker Management](#docker-management)
+  - [Database Management](#database-management)
+  - [Certificate Management](#certificate-management)
+  - [Download Management](#download-management)
+  - [Configuration Management](#configuration-management)
+- [Package.json Script Shortcuts](#packagejson-script-shortcuts)
+- [Advanced Usage Examples](#advanced-usage-examples)
+- [Exit Codes](#exit-codes)
+- [Environment Variables](#environment-variables)
+- [Troubleshooting](#troubleshooting)
+- [Getting Help](#getting-help)
+
 ## How WallWhale CLI Works
 
 The WallWhale CLI is built on **Commander.js** with a beautiful, modern interface
@@ -2222,3 +2241,17 @@ echo "--- System Info ---" >> debug-info.txt
 node --version >> debug-info.txt
 npm --version >> debug-info.txt
 ```
+
+---
+
+## 📚 Related Documentation
+
+- **[Configuration Guide](CONFIGURATION.md)** - Environment variables and settings
+- **[Development Guide](DEVELOPMENT.md)** - Development environment setup
+- **[Troubleshooting Guide](TROUBLESHOOTING.md)** - Common issues and solutions
+- **[Certificate Management](CERTIFICATES.md)** - TLS certificate setup and management
+
+---
+
+**Last Updated:** January 2025
+**Author:** WallWhale Development Team

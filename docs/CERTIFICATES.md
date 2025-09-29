@@ -195,3 +195,17 @@ TLS_KEY_PATH=certs/key.pem
 ```
 
 The certificate setup wizard automatically updates your `.env` file! 🎉
+
+---
+
+## 📚 Related Documentation
+
+- **[Configuration Guide](CONFIGURATION.md)** - TLS configuration and environment setup
+- **[Security Guide](SECURITY.md)** - Security considerations for TLS certificates
+- **[CLI Reference](CLI.md)** - Certificate management commands
+- **[Troubleshooting Guide](TROUBLESHOOTING.md)** - Certificate-related issues and solutions
+
+---
+
+**Last Updated:** January 2025
+**Author:** WallWhale Development Team

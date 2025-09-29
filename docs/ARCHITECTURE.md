@@ -1,5 +1,18 @@
 # 🏗️ Architecture Guide
 
+## 📋 Table of Contents
+
+- [System Overview](#system-overview)
+- [Technology Stack](#technology-stack)
+- [Application Structure](#application-structure)
+- [Data Flow Architecture](#data-flow-architecture)
+- [Security Architecture](#security-architecture)
+- [Database Architecture](#database-architecture)
+- [Plugin Architecture](#plugin-architecture)
+- [Deployment Architecture](#deployment-architecture)
+- [Scaling Considerations](#scaling-considerations)
+- [Monitoring & Observability](#monitoring--observability)
+
 ## System Overview
 
 WallWhale Server follows a modern, microservice-inspired architecture built on Node.js and TypeScript. The system is designed for enterprise deployment with horizontal scaling, security, and observability as core principles.
@@ -452,3 +465,17 @@ interface HealthStatus {
 ```
 
 This architecture provides a robust, scalable foundation for enterprise Steam Workshop management with clear separation of concerns, security best practices, and operational excellence.
+
+---
+
+## 📚 Related Documentation
+
+- **[Security Guide](SECURITY.md)** - Security architecture and best practices
+- **[Development Guide](DEVELOPMENT.md)** - Development environment and deployment
+- **[Configuration Guide](CONFIGURATION.md)** - Environment and system configuration
+- **[API Reference](API.md)** - API architecture and integration patterns
+
+---
+
+**Last Updated:** January 2025
+**Author:** WallWhale Development Team

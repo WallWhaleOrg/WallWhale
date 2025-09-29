@@ -656,3 +656,17 @@ Contributors will be recognized in:
 - Enterprise features
 
 Thank you for contributing to WallWhale Server! Your contributions help make this project better for everyone. 🚀
+
+---
+
+## 📚 Related Documentation
+
+- **[Development Guide](DEVELOPMENT.md)** - Development environment and workflow
+- **[Security Guide](SECURITY.md)** - Security considerations for contributors
+- **[Architecture Guide](ARCHITECTURE.md)** - System architecture and design patterns
+- **[Configuration Guide](CONFIGURATION.md)** - Environment and project configuration
+
+---
+
+**Last Updated:** January 2025
+**Author:** WallWhale Development Team
